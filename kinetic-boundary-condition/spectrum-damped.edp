@@ -1,0 +1,52 @@
+// Parameters
+verbosity=0;
+real sigma = 0; //value of the shift
+int nev = 50; //number of computed eigen value close to sigma
+
+real BC = 1; //coefficient for the acoustic BC
+
+// Mesh 
+border C(s = 0, 2*pi){x=cos(s); y=sin(s);} // Outer frontier
+// border Cd(s=0, 2*pi){x=0.30*cos(s); y= -0.30*sin(s);} // Inner frontier
+mesh Th = buildmesh(C(100));
+// mesh Th = buildmesh(C(100) + Cd(30));
+
+// Fespace
+fespace Vh(Th, P2);
+Vh u1, v1;
+Vh u2, v2;
+
+varf op ([u1,v1], [u2,v2])
+    = int2d(Th)(
+            dx(u1)*dx(u2)
+            + dy(u1)*dy(u2)
+            +dx(v1)*dx(v2) + dy(v1)*dy(v2))
+    + on(C, u1=0, v1=0)
+            // - sigma*(u1*u2 + v1*v2))
+    ;
+
+varf b ([u1,v1], [u2,v2]) 
+    = int2d(Th)(
+        u1*u2 + v1*v2)
+    ;
+
+matrix OP = op(Vh, Vh, solver=Crout, factorize=1); //crout solver because the matrix in not positive
+matrix B = b(Vh, Vh, solver=CG, eps=1e-20);
+
+// Solve
+real[int] ev(nev); //to store the nev eigenvalue
+Vh[int] [eV,eVb](nev); //to store the nev eigenvector
+
+// int k = EigenValue(OP, B, sym=true, sigma=sigma, value=ev, vector=eV,
+//     tol=1e-10, maxit=0, ncv=0);
+
+// // Display & Plot
+// for (int i = 0; i < k; i++){
+//     u1 = eV[i];
+//     real gg = int2d(Th)(dx(u1)*dx(u1) + dy(u1)*dy(u1));
+//     real mm = int2d(Th)(u1*u1) ;
+//     cout << "lambda[" << i << "] = " << ev[i] << ", err= " << int2d(Th)(dx(u1)*dx(u1) + dy(u1)*dy(u1) - (ev[i])*u1*u1) << endl;
+//     plot(eV[i], cmm="Eigen Vector "+i+" value ="+ev[i], wait=true, value=true, dim=3, fill=true, boundary=false, prev=true);
+}
+
+

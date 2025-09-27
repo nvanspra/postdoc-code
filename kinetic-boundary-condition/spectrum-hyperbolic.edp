@@ -1,0 +1,54 @@
+// Parameters
+verbosity=0;
+real sigma = 0; //value of the shift
+int nev = 50; //number of computed eigen value close to sigma
+
+real BC = 0; //coefficient for the hyperbolic BC
+
+// Mesh 
+mesh Th = square(40, 20, [2*pi*x, pi*y]);
+
+// Fespace
+fespace Vh(Th, P2);
+Vh u1, u2;
+
+// Problem
+// OP = A - sigma B ; // the shifted matrix
+varf op (u1, u2)
+    = int2d(Th)(
+          dx(u1)*dx(u2)
+        + dy(u1)*dy(u2)
+        - sigma* u1*u2
+    ) 
+    + on(2,3,4, u1=0)
+    + int1d(Th, 1)(
+        BC* dx(u1) * dx(u2) - sigma * BC * u1 * u2
+    )
+    ;
+
+varf b ([u1], [u2]) = int2d(Th)(u1*u2)
+        + int1d(Th, 1)(BC * u1 * u2);
+
+matrix OP = op(Vh, Vh, solver=Crout, factorize=1); //crout solver because the matrix in not positive
+matrix B = b(Vh, Vh, solver=CG, eps=1e-20);
+
+// Solve
+real[int] ev(nev); //to store the nev eigenvalue
+Vh[int] eV(nev); //to store the nev eigenvector
+
+int k = EigenValue(OP, B, sym=true, sigma=sigma, value=ev, vector=eV,
+    tol=1e-10, maxit=0, ncv=0);
+
+ofstream ff("lambda.dat");
+
+// Display & Plot
+for (int i = 0; i < k; i++){
+    u1 = eV[i];
+    real gg = int2d(Th)(dx(u1)*dx(u1) + dy(u1)*dy(u1));
+    real mm = int2d(Th)(u1*u1) ;
+    cout << "lambda[" << i << "] = " << ev[i] << endl;
+    ff.fixed << ev[i];
+	ff << ";" << endl;
+    plot(eV[i], cmm="Eigen Vector "+i+" value ="+ev[i], wait=true, value=true, dim=3, prev=true, boundary=false, fill=true);
+}
+

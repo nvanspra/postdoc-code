@@ -1,0 +1,54 @@
+// Parameters
+verbosity=0;
+
+real dt = 0.01; // Time step
+real T = 2;
+real BC = 1; //coefficient for the hyperbolic BC
+
+// Mesh 
+mesh Th = square(40, 20, [2*pi*x, pi*y]);
+
+// Fespace
+fespace Vh(Th, P2);
+Vh u, uu, uuu, u0, v0, v;
+
+problem dWave(u, v)
+    = int2d(Th)(
+        u*v)
+    + int2d(Th)(
+        - 2*uu*v + (dt^2)*(dx(uu)*dx(v) + dy(uu)*dy(v))
+        + uuu*v
+    )
+    + on(2,3,4, u=0)
+    +  int1d(Th, 1)(      
+                BC*u*v)
+    +  int1d(Th, 1)(
+                - BC*2*uu*v + BC*(dt^2)*(dx(uu)*dx(v)) 
+                + BC*uuu*v
+    )
+    ;
+
+// Define initial conditions
+// u0 = 2*cos(2*pi*dist(x, y)- 0.5*pi)*x*y;
+u0 = 0.5*(pi - y)*(y)*(2*pi - x)*x*cos(x^2 + y^2);
+// u0 = 0;
+// u0 = 1;
+v0 = 0;
+// plot(u0, wait=true, fill=true, dim=3, prev=true, boundary=false);
+
+// Finite difference in time scheme
+real t = dt;
+uuu = u0;
+uu = u0 + dt*v0;
+
+for (int m = 0; m <= T/dt; m++){
+    	dWave;
+
+    // Update
+	t = t +dt;
+	uuu = uu;
+	uu = u;
+
+    // Plot
+	plot(u, wait=false, fill=true, dim=3, prev=true, boundary=false, value=true);
+}

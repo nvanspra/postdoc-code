@@ -1,0 +1,56 @@
+// Parameters
+verbosity=0;
+
+real dt = 0.01; // Time step
+real T = 1;
+real BC = 0; //coefficient for the hyperbolic BC
+
+// Mesh 
+border C(s = 0, 2*pi){x=cos(s); y=sin(s);} // Outer frontier
+border Cd(s=0, 2*pi){x=0.30*cos(s); y= -0.30*sin(s);} // Inner frontier
+// mesh Th = buildmesh(C(100));
+mesh Th = buildmesh(C(100) + Cd(40));
+// Fespace
+fespace Vh(Th, P2);
+Vh u, uu, uuu, u0, v0, v;
+
+problem dWave(u, v)
+    = int2d(Th)(
+        u*v)
+    + int2d(Th)(
+        - 2*uu*v + (dt^2)*(dx(uu)*dx(v) + dy(uu)*dy(v))
+        + uuu*v
+    )
+    +on(Cd, u = 0)
+    +  int1d(Th, C)(      
+                BC*u*v)
+    +  int1d(Th, C)(
+                - BC*2*uu*v + BC*(dt^2)*((1 - N.x)*dx(uu)*dx(v) + (1 - N.y)*dy(uu)*dy(v)) 
+                + BC*uuu*v
+    )
+    ;
+
+// Define initial conditions
+// u0 = 2*cos(2*pi*dist(x, y)- 0.5*pi)*x*y;
+u0 = (1 - x^2 - y^2)*((0.30)^2 - x^2 - y^2)*cos(x + y);
+// u0 = 0;
+// u0 = 1;
+v0 = 0;
+plot(u0, wait=true, fill=true, dim=3, prev=true, boundary=false);
+
+// Finite difference in time scheme
+real t = dt;
+uuu = u0;
+uu = u0 + dt*v0;
+
+for (int m = 0; m <= T/dt; m++){
+    	dWave;
+
+    // Update
+	t = t +dt;
+	uuu = uu;
+	uu = u;
+
+    // Plot
+	plot(u, wait=false, fill=true, dim=3, prev=true, boundary=false, value=true);
+}
