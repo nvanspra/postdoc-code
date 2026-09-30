@@ -8,7 +8,7 @@ real BC = 0; //coefficient for the acoustic BC
 // Mesh 
 border C(s = 0, 2*pi){x=cos(s); y=sin(s);} // Outer frontier
 // border Cd(s=0, 2*pi){x=0.30*cos(s); y= -0.30*sin(s);} // Inner frontier
-mesh Th = buildmesh(C(100));
+mesh Th = buildmesh(C(200));
 // mesh Th = buildmesh(C(100) + Cd(30));
 
 // Fespace
